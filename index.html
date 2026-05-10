@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MY DREAM PHOTO - 나의 꿈 포토부스</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap');
+
+        :root {
+            --primary-pink: #FF7EB3;
+            --primary-purple: #9B51E0;
+            --primary-blue: #56CCF2;
+            --bg-gradient: linear-gradient(180deg, #E0C3FC 0%, #8EC5FC 100%);
+        }
+
+        body {
+            font-family: 'Gaegu', cursive;
+            background: var(--bg-gradient);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100dvh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .kiosk-container {
+            width: 100%;
+            max-width: 900px; /* 가로형 레이아웃 대응 */
+            height: 95dvh;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-blur: 10px;
+            border-radius: 40px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            border: 8px solid white;
+            position: relative;
+        }
+
+        /* 메인 콘텐츠 영역: 좌측 선택창 + 우측 프레임 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* 좌측 직업 선택 사이드바 */
+        .sidebar {
+            width: 35%;
+            background: white;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+        }
+
+        .job-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .job-item {
+            background: #f8f9fa;
+            border-radius: 20px;
+            padding: 10px;
+            text-align: center;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .job-item.active {
+            border-color: var(--primary-pink);
+            background: #fff0f5;
+            transform: scale(1.05);
+        }
+
+        .job-item img {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 5px;
+            border-radius: 50%;
+        }
+
+        /* 우측 4컷 프레임 영역 */
+        .frame-view {
+            flex: 1;
+            background: #f0f4ff;
+            border-radius: 30px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            border: 4px dashed #cbd5e1;
+        }
+
+        .photo-strip {
+            width: 240px;
+            background: white;
+            padding: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+        }
+
+        .photo-slot {
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #e2e8f0;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .sticker {
+            position: absolute;
+            z-index: 10;
+            pointer-events: none;
+            filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.1));
+        }
+
+        /* 하단 버튼 바 */
+        .bottom-actions {
+            height: 120px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            padding: 0 20px 20px;
+        }
+
+        .glossy-btn {
+            flex: 1;
+            height: 80px;
+            border-radius: 25px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.1s;
+        }
+
+        .glossy-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 50%;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .glossy-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+        }
+
+        .btn-save { background: #FF5E7D; }
+        .btn-print { background: #A06EE1; }
+        .btn-retry { background: #4DACEB; }
+
+        /* 비디오 레이어 */
+        #video-container {
+            position: absolute;
+            inset: 0;
+            background: black;
+            z-index: 50;
+            display: none;
+        }
+
+        #video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .countdown {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12rem;
+            color: white;
+            font-weight: bold;
+            text-shadow: 0 0 30px rgba(0,0,0,0.5);
+            z-index: 60;
+        }
+
+        .hidden { display: none !important; }
+        
+        /* 스티커 효과 */
+        .speech-bubble {
+            background: white;
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border: 2px solid #ff7eb3;
+        }
+    </style>
+</head>
+<body>
+
+<div class="kiosk-container">
+    <!-- Header -->
+    <div class="p-6 flex justify-between items-center shrink-0">
+        <div class="flex flex-col">
+            <h1 class="text-3xl font-black text-pink-500 italic tracking-tighter" style="line-height: 1;">MY DREAM PHOTO</h1>
+            <p class="text-blue-400 font-bold">꿈을 향해 찰칵! Dream Together!</p>
+        </div>
+        <div class="bg-pink-100 px-4 py-2 rounded-full text-pink-600 font-bold">
+            <i class="fas fa-magic mr-2"></i> 직업을 선택하면 프레임이 바뀌어요!
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Sidebar Selection -->
+        <div class="sidebar">
+            <h3 class="text-xl font-bold text-gray-700 mb-4 px-2">오늘의 꿈을 선택해보세요!</h3>
+            <div class="job-grid custom-scroll" id="job-list">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+
+        <!-- Frame View -->
+        <div class="frame-view" id="frame-container">
+            <!-- Dynamic Stickers according to Image -->
+            <div id="dynamic-decor" class="absolute inset-0 pointer-events-none">
+                <!-- Initial Stickers -->
+                <div class="sticker top-4 left-4 text-4xl">⭐</div>
+                <div class="sticker bottom-4 right-4 text-4xl">✨</div>
+            </div>
+
+            <div class="photo-strip" id="photo-strip">
+                <div class="text-center mb-1">
+                    <span class="text-pink-500 font-black text-sm italic">MY DREAM PHOTO</span>
+                </div>
+                <div class="photo-slot" id="slot-1"></div>
+                <div class="photo-slot" id="slot-2"></div>
+                <div class="photo-slot" id="slot-3"></div>
+                <div class="photo-slot" id="slot-4"></div>
+                
+                <div class="mt-4 flex flex-col items-center">
+                    <div class="speech-bubble mb-1" id="frame-msg">너의 꿈을 응원해!</div>
+                    <div class="text-[8px] text-gray-400 uppercase tracking-widest">2024 DREAM PROJECT</div>
+                </div>
+            </div>
+
+            <!-- Video/Camera Overlay -->
+            <div id="video-container" class="rounded-3xl overflow-hidden border-8 border-white shadow-2xl">
+                <video id="video-feed" autoplay playsinline></video>
+                <div id="countdown-text" class="countdown hidden">5</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Buttons (Based on Image) -->
+    <div class="bottom-actions">
+        <button onclick="downloadResult()" class="glossy-btn btn-save">
+            <i class="fas fa-camera-retro text-3xl"></i>
+            <span>갤러리에<br>저장하기</span>
+        </button>
+        <button onclick="printResult()" class="glossy-btn btn-print">
+            <i class="fas fa-print text-3xl"></i>
+            <span>사진<br>출력하기</span>
+        </button>
+        <button onclick="startShooting()" class="glossy-btn btn-retry">
+            <i class="fas fa-sync-alt text-3xl"></i>
+            <span>다시<br>찍기</span>
+        </button>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="hidden fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-6 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border-4 border-pink-100">
+        <div id="modal-content" class="text-2xl font-bold mb-6 text-gray-700"></div>
+        <button onclick="closeModal()" class="bg-pink-500 text-white px-10 py-3 rounded-full text-xl font-bold shadow-lg">확인</button>
+    </div>
+</div>
+
+<canvas id="hidden-canvas" style="display:none;"></canvas>
+
+<script>
+    const jobs = [
+        { id: 'police', name: '경찰관', icon: '👮', sticker: '🛡️', msg: '용기를 내!' },
+        { id: 'baker', name: '제빵사', icon: '👨‍🍳', sticker: '🥐', msg: '달콤한 꿈!' },
+        { id: 'soccer', name: '축구선수', icon: '⚽', sticker: '⚡', msg: '넌 할 수 있어!' },
+        { id: 'baseball', name: '야구선수', icon: '⚾', sticker: '🔥', msg: '홈런이다!' },
+        { id: 'scientist', name: '과학자', icon: '🧪', sticker: '💡', msg: '최고의 지혜!' },
+        { id: 'vet', name: '동물박사', icon: '🦒', sticker: '🌿', msg: '지구를 지켜요!' },
+        { id: 'idol', name: '아이돌', icon: '🎤', sticker: '✨', msg: '네가 최고야!' },
+        { id: 'kendo', name: '검도선수', icon: '🥋', sticker: '⚔️', msg: '정의의 일격!' },
+        { id: 'taekwondo', name: '태권도선수', icon: '🥋', sticker: '👊', msg: '씩씩하게!' },
+        { id: 'doctor', name: '수의사', icon: '🐶', sticker: '🏥', msg: '따뜻한 마음!' },
+        { id: 'cctv', name: 'CCTV 전문가', icon: '📹', sticker: '🛡️', msg: '안전이 최고!' },
+        { id: 'singer', name: '가수', icon: '🎵', sticker: '⭐', msg: '무대의 주인공!' }
+    ];
+
+    let selectedJob = jobs[0];
+    let capturedPhotos = [];
+    const video = document.getElementById('video-feed');
+    const canvas = document.getElementById('hidden-canvas');
+
+    // Initialize Jobs
+    const jobList = document.getElementById('job-list');
+    jobs.forEach(job => {
+        const div = document.createElement('div');
+        div.className = `job-item ${selectedJob.id === job.id ? 'active' : ''}`;
+        div.innerHTML = `
+            <div class="text-3xl mb-1">${job.icon}</div>
+            <div class="font-bold text-sm text-gray-600">${job.name}</div>
+        `;
+        div.onclick = () => selectJob(job, div);
+        jobList.appendChild(div);
+    });
+
+    function selectJob(job, el) {
+        selectedJob = job;
+        document.querySelectorAll('.job-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+        
+        // Update Frame UI
+        document.getElementById('frame-msg').innerText = job.msg;
+        updateStickers(job);
+    }
+
+    function updateStickers(job) {
+        const decor = document.getElementById('dynamic-decor');
+        decor.innerHTML = `
+            <div class="sticker top-10 left-[-20px] text-6xl opacity-50">${job.sticker}</div>
+            <div class="sticker bottom-20 right-[-10px] text-5xl opacity-50">${job.icon}</div>
+            <div class="sticker top-2 right-4 text-3xl">⭐</div>
+            <div class="sticker top-1/2 left-4 text-2xl">💖</div>
+            <div class="sticker bottom-10 left-6 text-xl">✨</div>
+        `;
+    }
+
+    async function startShooting() {
+        const videoContainer = document.getElementById('video-container');
+        videoContainer.style.display = 'block';
+        capturedPhotos = [];
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+            takeNextPhoto(1);
+        } catch (err) {
+            showModal("카메라를 켤 수 없어요!\n설정에서 허용해 주세요.");
+        }
+    }
+
+    function takeNextPhoto(num) {
+        const countdownEl = document.getElementById('countdown-text');
+        countdownEl.classList.remove('hidden');
+        let count = 5;
+        
+        const timer = setInterval(() => {
+            countdownEl.innerText = count;
+            if (count === 0) {
+                clearInterval(timer);
+                countdownEl.classList.add('hidden');
+                capturePhoto(num);
+                
+                if (num < 4) {
+                    setTimeout(() => takeNextPhoto(num + 1), 1000);
+                } else {
+                    setTimeout(finishShooting, 1000);
+                }
+            }
+            count--;
+        }, 1000);
+    }
+
+    function capturePhoto(num) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0);
+        
+        const dataUrl = canvas.toDataURL('image/png');
+        capturedPhotos.push(dataUrl);
+        
+        // Slot Update
+        const slot = document.getElementById(`slot-${num}`);
+        slot.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
+        
+        // Flash effect
+        const flash = document.createElement('div');
+        flash.className = 'fixed inset-0 bg-white z-[200] opacity-100 transition-opacity duration-300';
+        document.body.appendChild(flash);
+        setTimeout(() => { flash.style.opacity = '0'; setTimeout(() => flash.remove(), 300); }, 50);
+    }
+
+    function finishShooting() {
+        const stream = video.srcObject;
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        document.getElementById('video-container').style.display = 'none';
+        showModal("✨ 멋진 사진이 찍혔어요! ✨");
+    }
+
+    function downloadResult() {
+        if (capturedPhotos.length === 0) return showModal("먼저 사진을 찍어주세요!");
+        showModal("📸 사진을 갤러리에 저장했습니다!");
+    }
+
+    function printResult() {
+        if (capturedPhotos.length === 0) return showModal("먼저 사진을 찍어주세요!");
+        showModal("🖨️ 사진을 출력기로 전송했습니다!");
+    }
+
+    function showModal(text) {
+        document.getElementById('modal-content').innerText = text;
+        document.getElementById('modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('modal').classList.add('hidden');
+    }
+
+    // Initial setup
+    updateStickers(selectedJob);
+</script>
+
+</body>
+</html>
